@@ -65,12 +65,13 @@ const KEY='virex_fin_v1';
 const PI=['الأقمشة (مواد خام)','الإكسسوارات','الباترون + ماركر التعشيقة','العينات','مصنعية المصنع','الإعلانات (تسويق)','المحتوى التسويقي','الطباعة'];
 const it=a=>a.map(n=>({n,v:''}));
 const mk=n=>({name:n,img:'',qty:'',price:'',margin:40,items:it(PI)});
-const def=()=>({tab:'dash',months:1,products:[mk('المنتج 01'),mk('المنتج 02')],
+const def=()=>({tab:'dash',months:1,products:[mk('المنتج 01'),mk('المنتج 02'),mk('المنتج 03'),mk('المنتج 04')],
  fix:[{n:'اشتراك الويب سايت',v:'',per:'m'}],vr:it(['التغليف','مصاريف النقل (مواصلات)','مصاريف شركة الشحن','المرتبات']),
  ast:[],rev:it(['تحصيل حساب بنكي','تحصيل كاش'])});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||def()}catch(e){S=def()}
+while(S.products.length<4)S.products.push(mk('المنتج 0'+(S.products.length+1)));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const T=()=>[['dash','لوحة التحكم','00'],['p0',S.products[0].name||'منتج 01','01'],['p1',S.products[1].name||'منتج 02','02'],['fix','مصروفات ثابتة','03'],['vr','مصروفات متغيرة','04'],['ast','أصول ثابتة','05'],['rev','الإيرادات','06']];
+const T=()=>[['dash','لوحة التحكم','00'],...S.products.map((p,i)=>['p'+i,p.name||'منتج '+(i+1),'0'+(i+1)]),['fix','مصروفات ثابتة','05'],['vr','مصروفات متغيرة','06'],['ast','أصول ثابتة','07'],['rev','الإيرادات','08']];
 const L=k=>k[0]=='p'&&k.length==2?S.products[+k[1]].items:S[k];
 const sum=l=>l.reduce((a,x)=>a+(+x.v||0),0);
 const f=n=>Math.round(n).toLocaleString('en-US');
@@ -83,7 +84,7 @@ const kp=(l,o,c)=>`<div class="k ${c||''}"><span>${l}</span><b data-o="${o}" ${c
 function dash(){return hd('00','لوحة التحكم','صورة كاملة لفلوسك في مكان واحد. بتتحدث لوحدها.')+
 `<div class="grid">${kp('صافي الربح (إيرادات − مصروفات)','net','big')}${kp('الإيرادات المحصّلة','rev')}${kp('إجمالي المصروفات','cost')}${kp('الأصول الثابتة','ast')}${kp('الرصيد بعد الأصول','cash')}${kp('ربح متوقع لو بعت كل القطع','expP')}${kp('نسبة تغطية التكاليف','cov')}</div>
 <h2>إيه اللي المفروض تعمله</h2><div id="ins"></div>
-<h2>توزيع المصروفات</h2><div class="card">${[['p0','تكلفة '+S.products[0].name],['p1','تكلفة '+S.products[1].name],['f','مصروفات ثابتة'],['v','مصروفات متغيرة']].map(([k,l])=>`<div class="bl"><div><span>${esc(l)}</span><em data-o="s_${k}"></em></div><div class="tr"><i data-b="b_${k}"></i></div></div>`).join('')}</div>
+<h2>توزيع المصروفات</h2><div class="card">${[...S.products.map((p,i)=>['p'+i,'تكلفة '+p.name]),['f','مصروفات ثابتة'],['v','مصروفات متغيرة']].map(([k,l])=>`<div class="bl"><div><span>${esc(l)}</span><em data-o="s_${k}"></em></div><div class="tr"><i data-b="b_${k}"></i></div></div>`).join('')}</div>
 <h2>المنتجات</h2><div class="card"><table><tr><th>المنتج</th><th>التكلفة</th><th>القطع</th><th>تكلفة القطعة*</th><th>الهامش</th></tr>${S.products.map((p,i)=>`<tr><td>${esc(p.name)}</td><td class="n" data-o="pT${i}"></td><td class="n" data-o="q${i}"></td><td class="n" data-o="tu${i}"></td><td class="n" data-o="mp${i}" data-sg="1"></td></tr>`).join('')}</table><p class="note" style="text-align:right;margin:10px 0 0">*شاملة نصيب القطعة من المصروفات الثابتة والمتغيرة</p></div>
 <p class="note">البيانات بتتحفظ تلقائي على الجهاز ده.</p>`}
 function prod(i){const p=S.products[i];return hd('0'+(i+1),esc(p.name||'منتج '+(i+1)),'كل بند خانة، والتوتال بيتحسب لوحده.')+
@@ -91,30 +92,30 @@ function prod(i){const p=S.products[i];return hd('0'+(i+1),esc(p.name||'منتج
 <h2>التسعير</h2><div class="card"><div class="two"><div class="fld"><label>عدد القطع المنتجة</label><input inputmode="decimal" data-pi="${i}" data-pf="qty" value="${esc(p.qty)}" placeholder="0"></div><div class="fld"><label>سعر البيع للقطعة</label><input inputmode="decimal" data-pi="${i}" data-pf="price" value="${esc(p.price)}" placeholder="0"></div></div><div class="fld"><label>هامش الربح المطلوب %</label><input inputmode="decimal" data-pi="${i}" data-pf="margin" value="${esc(p.margin)}" placeholder="40"></div></div>
 <div class="grid">${kp('تكلفة القطعة (مباشرة)','u'+i)}${kp('تكلفة القطعة الحقيقية*','tu'+i)}${kp('ربح القطعة','pr'+i,'x')}${kp('هامش الربح %','mp'+i,'x')}${kp('السعر المقترح للهامش المطلوب','sg'+i)}${kp('قطع لازم تتباع لتغطية التكلفة','be'+i)}</div>
 <p class="note" style="text-align:right">*التكلفة الحقيقية = تكلفة القطعة المباشرة + نصيبها من المصروفات الثابتة والمتغيرة.</p>`}
-function gen(k){const m={fix:['03','مصروفات ثابتة','بتتكرر كل شهر أو كل سنة.','fixT'],vr:['04','مصروفات متغيرة','بتتغير حسب حجم الشغل.','vT'],ast:['05','أصول ثابتة','تجهيزات ومعدات. ضيف بنودك بنفسك.','aT'],rev:['06','الإيرادات','اللي اتحصّل فعلًا في البنك والكاش.','rT']}[k];
+function gen(k){const m={fix:['05','مصروفات ثابتة','بتتكرر كل شهر أو كل سنة.','fixT'],vr:['06','مصروفات متغيرة','بتتغير حسب حجم الشغل.','vT'],ast:['07','أصول ثابتة','تجهيزات ومعدات. ضيف بنودك بنفسك.','aT'],rev:['08','الإيرادات','اللي اتحصّل فعلًا في البنك والكاش.','rT']}[k];
 return hd(m[0],m[1],m[2])+(k=='fix'?`<div class="card fld"><label>عدد شهور التشغيل (لحساب المصروفات الثابتة)</label><input inputmode="decimal" data-m="1" value="${esc(S.months)}"></div>`:'')+
 `<div class="card">${L(k).length||k!='ast'?'':'<p style="color:var(--mu);margin:0 0 10px">لسه مفيش بنود. دوس إضافة وابدأ.</p>'}${rows(k)}${k=='fix'?`<div class="tot"><span>إجمالي شهري</span><div><b data-o="fixM"></b><small>ج.م</small></div></div>`:''}${tot(k=='fix'?'إجمالي فترة التشغيل':'الإجمالي',m[3])}</div>`+(k=='rev'?`<div class="grid">${kp('بنك','bk')}${kp('كاش','cs')}</div>`:'')}
 const tabs=()=>{$tabs.innerHTML=T().map(([a,l,n])=>`<button data-tab="${a}" class="${a==S.tab?'on':''}">${esc(l)}<b>${n}</b></button>`).join('')};
 function render(){const k=S.tab;tabs();
 $app.innerHTML=k=='dash'?dash():k[0]=='p'?prod(+k[1]):gen(k);
-$barl.textContent={dash:'صافي الربح',p0:'تكلفة الدفعة',p1:'تكلفة الدفعة',fix:'إجمالي المصروفات الثابتة',vr:'إجمالي المصروفات المتغيرة',ast:'إجمالي الأصول',rev:'إجمالي الإيرادات'}[k];
+$barl.textContent={dash:'صافي الربح',p0:'تكلفة الدفعة',p1:'تكلفة الدفعة',p2:'تكلفة الدفعة',p3:'تكلفة الدفعة',fix:'إجمالي المصروفات الثابتة',vr:'إجمالي المصروفات المتغيرة',ast:'إجمالي الأصول',rev:'إجمالي الإيرادات'}[k];
 const on=$tabs.querySelector('.on');on&&on.scrollIntoView({inline:'center',block:'nearest'});calc()}
 function calc(){const O={},k=S.tab;
 const pT=S.products.map(p=>sum(p.items)),q=S.products.map(p=>+p.qty||0),prodT=pT.reduce((a,b)=>a+b,0);
 const fixM=S.fix.reduce((a,x)=>a+(+x.v||0)/(x.per=='y'?12:1),0),fixT=fixM*(+S.months||1),vT=sum(S.vr),aT=sum(S.ast),rT=sum(S.rev);
 const cost=prodT+fixT+vT,net=rT-cost,cash=net-aT,pcs=q.reduce((a,b)=>a+b,0),oh=pcs?(fixT+vT)/pcs:0;
 let expR=0;const ins=[];
-S.products.forEach((p,i)=>{const pr=+p.price||0,u=q[i]?pT[i]/q[i]:0,tu=q[i]?u+oh:0,pf=pr-tu,mp=pr&&tu?pf/pr*100:0,mg=+p.margin||0,sg=mg<100?tu/(1-mg/100):0;expR+=q[i]*pr;
+S.products.forEach((p,i)=>{const pr=+p.price||0,u=q[i]?pT[i]/q[i]:0,tu=q[i]?u+oh:0,pf=pr-tu,mp=pr&&tu?pf/pr*100:0,mg=+p.margin||0,sg=mg<100?tu/(1-mg/100):0;expR+=q[i]*pr;O['s_p'+i]=f(pT[i]);
 Object.assign(O,{['pT'+i]:f(pT[i]),['q'+i]:f(q[i]),['u'+i]:f(u),['tu'+i]:f(tu),['pr'+i]:tu&&pr?f(pf):'—',['mp'+i]:tu&&pr?mp.toFixed(1)+'%':'—',['sg'+i]:tu?f(sg):'—',['be'+i]:tu&&pr&&pf>0?f(Math.ceil(q[i]*tu/pr)):'—'});
 O['sgn_pr'+i]=pf;O['sgn_mp'+i]=pf;
 if(q[i]&&pT[i]&&!pr)ins.push(['info',`حدد سعر بيع ${p.name} علشان نحسب الربح. السعر المقترح لهامش ${mg}% هو ${f(sg)} ج.م.`]);
 else if(q[i]&&pr&&tu){if(mp<0)ins.push(['bad',`${p.name} بيتباع بخسارة (${mp.toFixed(1)}%). ارفع السعر لـ ${f(sg)} ج.م على الأقل للهامش المطلوب أو قلل التكلفة.`]);else if(mp<20)ins.push(['warn',`هامش ${p.name} ${mp.toFixed(1)}% وده ضعيف. السعر المقترح ${f(sg)} ج.م.`]);else if(mp<mg)ins.push(['warn',`هامش ${p.name} ${mp.toFixed(1)}% وأقل من المطلوب (${mg}%). السعر المقترح ${f(sg)} ج.م.`]);else ins.push(['good',`هامش ${p.name} ${mp.toFixed(1)}% وده حلو وبيحقق المطلوب.`])}});
 const expP=expR-cost,cov=cost+aT?rT/(cost+aT)*100:0;
 Object.assign(O,{net:f(net),rev:f(rT),cost:f(cost),ast:f(aT),cash:f(cash),expP:expR?f(expP):'—',cov:cov.toFixed(0)+'%',fixM:f(fixM),fixT:f(fixT),vT:f(vT),aT:f(aT),rT:f(rT),bk:f(+S.rev[0]?.v||0),cs:f(+S.rev[1]?.v||0),
-s_p0:f(pT[0]),s_p1:f(pT[1]),s_f:f(fixT),s_v:f(vT)});
-const bs={p0:pT[0],p1:pT[1],f:fixT,v:vT};for(const x in bs)O['b_'+x]=cost?bs[x]/cost*100:0;
+s_f:f(fixT),s_v:f(vT)});
+const bs={f:fixT,v:vT};pT.forEach((x,i)=>bs['p'+i]=x);for(const x in bs)O['b_'+x]=cost?bs[x]/cost*100:0;
 O.bar=k=='dash'?f(net):k[0]=='p'&&k.length==2?O['pT'+k[1]]:{fix:O.fixT,vr:O.vT,ast:O.aT,rev:O.rT}[k];O.sgn_bar=k=='dash'?net:1;O.sgn_net=net;O.sgn_cash=cash;
-if(!cost&&!rT)ins.unshift(['info','ابدأ من شيت 01 و02: اكتب تكلفة كل بند، وبعدها المصروفات والإيرادات. التحليل هيظهر هنا لوحده.']);
+if(!cost&&!rT)ins.unshift(['info','ابدأ من شيتات المنتجات (01 إلى 04): اكتب تكلفة كل بند، وبعدها المصروفات والإيرادات. التحليل هيظهر هنا لوحده.']);
 else{if(rT>0&&cash<0)ins.push(['warn',`لسه ناقصك تحصّل ${f(-cash)} ج.م علشان تغطي كل المصروفات والأصول الثابتة.`]);else if(rT>0)ins.push(['good',`غطيت كل المصروفات والأصول، والفايض ${f(cash)} ج.م.`]);else ins.push(['info','لسه مفيش إيرادات متسجلة. التكاليف دلوقتي '+f(cost+aT)+' ج.م.']);
 if(expR>0)ins.push([expP<0?'bad':'good',expP<0?`لو بعت كل القطع بالأسعار الحالية هتخسر ${f(-expP)} ج.م. راجع الأسعار.`:`لو بعت كل القطع بالأسعار الحالية ربحك المتوقع ${f(expP)} ج.م.`]);
 if(pcs&&!fixT&&!vT)ins.push(['info','مصروفاتك الثابتة والمتغيرة فاضية، فتكلفة القطعة الحقيقية ممكن تكون أقل من الواقع.'])}
